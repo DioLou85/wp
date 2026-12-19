@@ -1,0 +1,146 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Workout Planner</title>
+<meta name="claude:search" content="A black, mobile and TV friendly home workout planner. Pick a Pull, Push or Full Body day, choose Tabata, EMOM or normal, shuffle exercises, add a CrossFit or Hyrox style finisher, run built-in timers, and log history. Also called a gym tracker or interval timer app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#000;--c:#151515;--c2:#242424;--t:#f2f2f2;--m:#8a8a8a;--a:#ff5a1f;--g:#27c46b;--r:#3b82f6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;background:#000;color:var(--t);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:clamp(16px,1.2vw+10px,24px)}
+#app{max-width:900px;margin:0 auto;padding:12px 12px 90px}
+button,select,input,textarea{font:inherit;color:var(--t);background:var(--c2);border:2px solid transparent;border-radius:12px;padding:10px 14px;min-height:48px}
+button{cursor:pointer}button:focus,select:focus,input:focus,textarea:focus{outline:3px solid #fff;outline-offset:2px}
+.pills{display:flex;gap:8px;margin:10px 0}.pills button{flex:1}.on{background:var(--a)!important;font-weight:700}
+.card{background:var(--c);border-radius:16px;padding:10px;margin:10px 0}
+.ex{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #222}.ex:last-child{border:0}
+.nm{flex:1;font-weight:600}.ex select{max-width:42%}.m{color:var(--m)}.big{font-size:1.6em;min-width:2ch;text-align:center}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}.row>*{flex:0 0 auto}.grow{flex:1!important}
+.go{background:var(--g);color:#000;font-weight:800;width:100%;font-size:1.1em;min-height:56px;margin-top:6px}
+.go.f{background:var(--a)}.sm{font-size:.85em;min-height:40px;padding:6px 10px}
+.tag{display:inline-block;background:#333;border-radius:8px;padding:2px 8px;font-size:.75em;margin-left:6px}
+h3{margin:18px 0 4px;font-size:1em;color:var(--m);text-transform:uppercase;letter-spacing:.08em}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0b0b0b;border-top:1px solid #222;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));gap:6px;z-index:5}
+nav button{flex:1;background:#111}nav .on{background:var(--a)!important}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--c2);border-radius:20px;padding:4px 6px 4px 12px;margin:3px}.chip button{min-height:30px;padding:0 8px;border-radius:50%}
+input,textarea,select{width:auto}textarea{width:100%;min-height:90px}input.w{width:100%}
+.hi{border-bottom:1px solid #222;padding:8px 0;display:flex;gap:8px;align-items:center}.hi div{flex:1}
+.tm{position:fixed;inset:0;background:#000;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;transition:background .2s}
+.tm.w{background:#062b14}.tm.r{background:#0a1a3a}.hide{display:none}
+#tb{font-size:clamp(70px,22vw,260px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+#tl{font-size:clamp(26px,6vw,64px);font-weight:700;margin:8px 0}#ts{color:#bbb;font-size:clamp(16px,2.4vw,30px);margin:6px 0 14px;max-width:900px}
+.bar{width:min(90%,800px);height:14px;background:#222;border-radius:8px;overflow:hidden;margin:8px 0 22px}.bar i{display:block;height:100%;background:var(--a);width:0}
+.nx{font-size:clamp(28px,7vw,60px);color:#fff;margin-top:14px;line-height:1.15}.nx b{color:var(--a)}.tm.r .nx{font-size:clamp(36px,10vw,80px)}
+.tbtn{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}.tbtn button{min-width:130px;min-height:60px;font-weight:700}
+</style></head><body><div id="app"></div><nav id="nav"></nav><div id="tm" class="tm hide"></div>
+<script>
+const $=id=>document.getElementById(id),h=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const G={pv:'Vertical pull',ph:'Horizontal pull',bi:'Arms / rear delts',pu:'Chest push',ps:'Shoulders',dp:'Dips',tr:'Triceps',lg:'Legs',hg:'Hinge / glutes',co:'Core',cd:'Conditioning'};
+const LIB0={pv:'Pull-ups|Chin-ups|Wide-grip pull-ups|Negative pull-ups',ph:'Australian rows|TRX rows|Feet-elevated Australian rows|Single-arm DB rows|KB rows',bi:'TRX bicep curls|DB curls|DB hammer curls|TRX face pulls|DB rear-delt flyes',pu:'Push-ups|Archer push-ups|Diamond push-ups|Handle deep push-ups|TRX chest press|DB bench press|DB chest flyes',ps:'Pike push-ups|Feet-elevated pike push-ups|DB shoulder press|KB press|DB lateral raises',dp:'Dips (handles)|Bench dips|Feet-elevated bench dips|TRX dips',tr:'DB overhead triceps ext|TRX triceps extension|Close-grip push-ups|DB skull crushers',lg:'Goblet squats|Jump squats|Bulgarian split squats|Reverse lunges|Step-ups|TRX pistol squats',hg:'KB swings|DB Romanian deadlifts|Single-leg RDL|Glute bridges|TRX hamstring curls',co:'Leg raises (Leg2Head)|Ab roller|Hanging knee raises|Hollow hold|Plank|Russian twists|Mountain climbers',cd:'Burpees|Jump rope|Battle rope waves|KB clean & press|DB thrusters'};
+const DEF0={pull:['Pull-ups','Australian rows','TRX face pulls','TRX bicep curls','Hanging knee raises'],push:['Push-ups','Pike push-ups','Dips (handles)','DB overhead triceps ext','Ab roller'],full:['Goblet squats','Push-ups','Australian rows','KB swings','Leg raises (Leg2Head)','Mountain climbers'],pull2:['Chin-ups','TRX rows','DB hammer curls','Leg raises (Leg2Head)'],push2:['Handle deep push-ups','DB lateral raises','Close-grip push-ups','Hollow hold'],full2:['Reverse lunges','DB Romanian deadlifts','Pike push-ups','Burpees']};
+const WODS0=[
+{n:'Cindy',t:'amrap',m:20,i:['5 Pull-ups','10 Push-ups','15 Air squats']},
+{n:'Mary',t:'amrap',m:15,i:['5 Pike push-ups','10 Reverse lunges','15 Pull-ups']},
+{n:'Kettle & Rope',t:'amrap',m:10,i:['10 KB swings','10 Push-ups','30s Battle rope waves']},
+{n:'Step & Squat',t:'amrap',m:12,i:['1 min Step machine','10 Goblet squats','10 Push-ups']},
+{n:'Fran-lite',t:'fortime',m:12,i:['21-15-9:','DB thrusters','Pull-ups']},
+{n:'Mini Hyrox',t:'fortime',m:45,i:['4 rounds:','400m Treadmill run','250m Row','15 Burpees','20 DB lunges']},
+{n:'Cardio Chipper',t:'fortime',m:30,i:['1 km Bike','500m Row','1 km Treadmill run','100 Jump rope reps','50 Air squats']},
+{n:'Rower & Core',t:'fortime',m:20,i:['3 rounds:','500m Row','20 Ab roller reps','20 Leg raises']},
+{n:'Swing EMOM',t:'emom',m:12,i:['15 KB swings','12 Burpees','60 Jump rope reps']},
+{n:'Rope Tabata',t:'tabata',m:8,i:['Battle rope waves','Mountain climbers','Jump rope','KB swings']}];
+const LB={pull:'Pull',push:'Push',full:'Full Body'},TY=['Tabata','EMOM','Normal'],DR={Tabata:4,EMOM:4,Normal:3},WT={amrap:'AMRAP',fortime:'For time',emom:'EMOM',tabata:'Tabata'};
+const rnd=a=>a[Math.floor(Math.random()*a.length)],cp=a=>JSON.parse(JSON.stringify(a));
+let S={tab:'t',day:'pull',type:'Tabata',rounds:4,type2:'Tabata',rounds2:4,lib:[],def:cp(DEF0),fin:{pull:'Cindy',push:'Mary',full:'Mini Hyrox'},wods:cp(WODS0),hist:[],arm:0};
+S.lib=Object.entries(LIB0).flatMap(([g,s])=>s.split('|').map(n=>({n,g})));
+try{const r=JSON.parse(localStorage.getItem('wp1')||'null');if(r)Object.assign(S,r,{tab:'t',arm:0})}catch(e){}
+S.def=Object.assign(cp(DEF0),S.def);S.cur=cp(S.def);S.fc=cp(S.fin);
+const snap=()=>{const{lib,def,fin,wods,hist,day,type,rounds,type2,rounds2}=S;return{lib,def,fin,wods,hist,day,type,rounds,type2,rounds2}};
+const CF=()=>{try{return JSON.parse(localStorage.getItem('wpc')||'null')}catch(e){return null}};
+let sync='',pt=null;
+function st(t){sync=t;const e=$('sy');if(e)e.textContent=t}
+async function api(m,b){const c=CF();const r=await fetch(c.url.replace(/\/$/,'')+'/data',{method:m,headers:{'X-PIN':c.pin,'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});if(!r.ok)throw new Error(r.status);return r.json()}
+async function push(){if(!CF())return;st('syncing…');try{await api('PUT',snap());st('✓ synced')}catch(e){st('⚠ not saved')}}
+async function pull(){if(!CF())return;st('syncing…');try{const r=await api('GET');if(r&&r.lib){Object.assign(S,r);S.def=Object.assign(cp(DEF0),S.def);S.cur=cp(S.def);S.fc=cp(S.fin);try{localStorage.setItem('wp1',JSON.stringify(snap()))}catch(e){}st('✓ synced');R()}else await push()}catch(e){st('⚠ offline')}}
+function save(){try{localStorage.setItem('wp1',JSON.stringify(snap()))}catch(e){}clearTimeout(pt);pt=setTimeout(push,800)}
+const gOf=n=>(S.lib.find(x=>x.n==n)||{}).g;
+const opts=sel=>Object.keys(G).map(g=>`<optgroup label="${G[g]}">${S.lib.filter(x=>x.g==g).map(x=>`<option ${x.n==sel?'selected':''}>${h(x.n)}</option>`).join('')}</optgroup>`).join('');
+function blk(n){const d=S.day,k=d+(n>1?'2':''),ty=n>1?S.type2:S.type,r=n>1?S.rounds2:S.rounds,ex=S.cur[k];
+return `<h3>Main ${n}${n>1?' · optional':''}</h3><div class=pills>${TY.map(x=>`<button class="${ty==x?'on':''}" data-a=ty data-n=${n} data-v=${x}>${x}</button>`).join('')}</div>
+<div class=row><span class=m>Rounds</span><button data-a=rd data-n=${n} data-v=-1>−</button><b class=big>${r}</b><button data-a=rd data-n=${n} data-v=1>+</button></div>
+<div class=card>${ex.map((e,i)=>`<div class=ex><span class=nm>${h(e)}</span><button data-a=rx data-n=${n} data-i=${i} aria-label="Random alternative">🎲</button><select data-c=sel data-n=${n} data-i=${i}>${opts(e)}</select></div>`).join('')}</div>
+<div class=row><button class="sm grow" data-a=shuf data-n=${n}>🎲 Shuffle all</button><button class="sm grow" data-a=rst data-n=${n}>↺ Reset</button><button class="sm grow" data-a=setdef data-n=${n}>★ Set as ${LB[d]} default</button></div>
+<button class="go${n>1?' f':''}" data-a=sm data-n=${n}>▶ Start Main ${n} · ${ty} · ${r} rounds</button>`}
+function viewT(){const d=S.day,ex=S.cur[d],w=S.wods.find(x=>x.n==S.fc[d])||S.wods[0];
+return `<div class=pills>${Object.keys(LB).map(x=>`<button class="${d==x?'on':''}" data-a=day data-v=${x}>${LB[x]}</button>`).join('')}</div>
+${blk(1)}${blk(2)}
+<h3>Finisher</h3><div class=card><div class=row><b class=grow>${h(w.n)}<span class=tag>${WT[w.t]} · ${w.m} min</span></b><button data-a=fr>🎲</button><select data-c=fsel>${S.wods.map(x=>`<option ${x.n==w.n?'selected':''}>${h(x.n)}</option>`).join('')}</select></div>
+<div class=m>${w.i.map(h).join('<br>')}</div><div class=row><button class="sm grow" data-a=fdef>★ Set as ${LB[d]} default</button></div></div>
+<button class="go f" data-a=sf>▶ Start finisher</button>`}
+function viewH(){const wk=Date.now()-6048e5,hw=S.hist.filter(x=>x.ts>wk);
+return `<div class=card><b>${hw.length}</b> sessions this week · <b>${Math.round(hw.reduce((a,x)=>a+x.dur,0)/60000)}</b> min · ${S.hist.length} total</div>
+<h3>Add manually</h3><div class=card><div class=row><select id=mk><option>Main</option><option>Finisher</option><option>Cardio</option></select><select id=md>${Object.keys(LB).map(x=>`<option value=${x}>${LB[x]}</option>`).join('')}</select><input id=mm type=number placeholder="min" style="width:90px"></div><input class=w id=mn placeholder="Notes (weights, reps, rounds...)"><button class="sm" style="margin-top:8px" data-a=hadd>Add</button></div>
+<h3>History</h3>${S.hist.length?S.hist.map(x=>`<div class=hi><div><b>${new Date(x.ts).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}</b> · ${LB[x.day]||x.day} · ${h(x.kind)} ${x.type?'· '+h(x.type):''}${x.rounds?' · '+x.rounds+(x.kind=='Finisher'?' rds':' rounds'):''} · ${Math.round(x.dur/60000)} min<br><span class=m>${h((x.ex||[]).join(', '))} ${h(x.note||'')}</span></div><button class=sm data-a=hdel data-i=${x.id}>✕</button></div>`).join(''):'<p class=m>Nothing logged yet.</p>'}`}
+function viewE(){return `<h3>Exercises</h3>${Object.keys(G).map(g=>`<div class=m style="margin-top:10px">${G[g]}</div>${S.lib.filter(x=>x.g==g).map(x=>`<span class=chip>${h(x.n)}<button data-a=lx data-v="${h(x.n)}">✕</button></span>`).join('')}`).join('')}
+<div class=card><div class=row><input id=en placeholder="New exercise" class=grow><select id=eg>${Object.keys(G).map(g=>`<option value=${g}>${G[g]}</option>`).join('')}</select><button data-a=ladd>Add</button></div></div>
+<h3>Finisher WODs</h3>${S.wods.map(w=>`<div class=hi><div><b>${h(w.n)}</b><span class=tag>${WT[w.t]} · ${w.m} min</span><br><span class=m>${w.i.map(h).join(' · ')}</span></div><button class=sm data-a=wx data-v="${h(w.n)}">✕</button></div>`).join('')}
+<div class=card><input class=w id=wn placeholder="WOD name"><div class=row><select id=wt>${Object.keys(WT).map(t=>`<option value=${t}>${WT[t]}</option>`).join('')}</select><input id=wm type=number placeholder="minutes" style="width:110px"></div><textarea id=wi placeholder="One line per movement"></textarea><button style="margin-top:8px" data-a=wadd>Add WOD</button></div>
+<h3>GitHub sync <span id=sy class=tag>${h(sync)}</span></h3><div class=card><input class=w id=cu placeholder="Worker URL" value="${h((CF()||{}).url||'')}"><input class=w id=cp type=password placeholder="PIN" style="margin-top:8px" value="${h((CF()||{}).pin||'')}"><div class=row><button class="sm grow" data-a=cfg>Save &amp; sync</button><button class="sm grow" data-a=exp>Export JSON</button><button class="sm grow" data-a=link>Setup link</button></div><input class=w id=lk placeholder="Setup link appears here"></div>
+<button class=sm data-a=reset style="margin-top:20px">${S.arm?'Tap again to confirm reset':'Reset everything to defaults'}</button>`}
+function R(){$('app').innerHTML=S.tab=='t'?viewT():S.tab=='h'?viewH():viewE();$('nav').innerHTML=[['t','🏋️ Train'],['h','📈 History'],['e','⚙️ Edit']].map(([k,l])=>`<button class="${S.tab==k?'on':''}" data-a=tab data-v=${k}>${l}</button>`).join('')}
+function alt(i,d){const e=S.cur[d][i],g=gOf(e),p=S.lib.filter(x=>x.g==g&&!S.cur[d].includes(x.n));if(p.length)S.cur[d][i]=rnd(p).n}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,d=S.day,i=+b.dataset.i,n=b.dataset.n>1?'2':'',K=d+n;
+if(a=='tab')S.tab=v;else if(a=='day')S.day=v;else if(a=='ty'){S['type'+n]=v;S['rounds'+n]=DR[v]}
+else if(a=='rd')S['rounds'+n]=Math.max(1,Math.min(10,S['rounds'+n]+ +v));else if(a=='rx')alt(i,K);else if(a=='shuf')S.cur[K].forEach((_,j)=>alt(j,K));
+else if(a=='rst')S.cur[K]=[...S.def[K]];else if(a=='setdef'){S.def[K]=[...S.cur[K]];save()}
+else if(a=='fr'){const p=S.wods.filter(x=>x.n!=S.fc[d]);if(p.length)S.fc[d]=rnd(p).n}else if(a=='fdef'){S.fin[d]=S.fc[d];save()}
+else if(a=='sm')return openT(mk('m',n));else if(a=='sf')return openT(mk('f'));
+else if(a=='tstop')return finish();else if(a=='tpause')return pause();else if(a=='tnext')return next();
+else if(a=='tsave')return closeT(1,v);else if(a=='tdisc')return closeT(0,v);
+else if(a=='hadd'){const m=+$('mm').value||0;S.hist.unshift({id:Date.now(),ts:Date.now(),day:$('md').value,kind:$('mk').value,dur:m*60000,note:$('mn').value});save()}
+else if(a=='hdel'){S.hist=S.hist.filter(x=>x.id!=i);save()}
+else if(a=='lx'){S.lib=S.lib.filter(x=>x.n!=v);for(const k in S.def)S.def[k]=S.def[k].filter(x=>x!=v);S.cur=cp(S.def);save()}
+else if(a=='ladd'){const n=$('en').value.trim();if(n&&!S.lib.some(x=>x.n==n)){S.lib.push({n,g:$('eg').value});save()}}
+else if(a=='wx'){S.wods=S.wods.filter(x=>x.n!=v);for(const k in S.fin){if(!S.wods.some(x=>x.n==S.fin[k]))S.fin[k]=(S.wods[0]||{}).n}S.fc=cp(S.fin);save()}
+else if(a=='wadd'){const n=$('wn').value.trim(),it=$('wi').value.split('\n').map(x=>x.trim()).filter(Boolean);if(n&&it.length&&!S.wods.some(x=>x.n==n)){S.wods.push({n,t:$('wt').value,m:+$('wm').value||10,i:it});save()}}
+else if(a=='cfg'){localStorage.setItem('wpc',JSON.stringify({url:$('cu').value.trim(),pin:$('cp').value}));pull();return}
+else if(a=='link'){$('lk').value=location.href.split('#')[0]+'#cfg='+btoa(localStorage.getItem('wpc')||'');$('lk').select();return}
+else if(a=='exp'){const u=URL.createObjectURL(new Blob([JSON.stringify(snap(),null,1)],{type:'application/json'})),el=document.createElement('a');el.href=u;el.download='workout-data.json';el.click();return}
+else if(a=='reset'){if(!S.arm){S.arm=1}else{try{localStorage.removeItem('wp1')}catch(e){}location.reload();return}}
+R()});
+document.addEventListener('change',ev=>{const c=ev.target.dataset.c;if(!c)return;if(c=='sel')S.cur[S.day+(ev.target.dataset.n>1?'2':'')][+ev.target.dataset.i]=ev.target.value;else if(c=='fsel')S.fc[S.day]=ev.target.value;R()});
+// ---- timers
+let T=null,iv=null,ac=null;
+function beep(f,d){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const fmt=(ms,up)=>{let s=up?Math.floor(ms/1000):Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function mk(k,n=''){const d=S.day;
+if(k=='m'){const ex=[...S.cur[d+n]],r=S['rounds'+n],ty=S['type'+n],meta={kind:'Main'+(n?' 2':''),type:ty,rounds:r,ex,day:d},ti=`${LB[d]} · Main ${n||1} · ${ty}`;
+if(ty=='Normal'){const st=[];for(let i=1;i<=r;i++)ex.forEach(e=>st.push({l:e,r:`Round ${i}/${r}`}));return{mode:'up',title:ti,st,meta}}
+const segs=[];for(let i=1;i<=r;i++)ex.forEach((e,j)=>{const rr=`Round ${i}/${r} · ${j+1}/${ex.length}`;if(ty=='EMOM')segs.push({l:e,d:6e4,w:1,r:rr});else{segs.push({l:e,d:2e4,w:1,r:rr});segs.push({l:'Rest',d:1e4,w:0,r:rr})}});
+return{mode:'seg',title:ti,segs,meta}}
+const w=S.wods.find(x=>x.n==S.fc[d])||S.wods[0],meta={kind:'Finisher',type:WT[w.t],ex:[w.n],day:d,rounds:0};
+if(w.t=='amrap')return{mode:'cap',cap:w.m*6e4,items:w.i,title:w.n+' · AMRAP',meta};
+if(w.t=='fortime')return{mode:'up',items:w.i,title:w.n+' · For time',meta};
+const segs=[];if(w.t=='emom')for(let k=0;k<w.m;k++)segs.push({l:w.i[k%w.i.length],d:6e4,w:1,r:`Minute ${k+1}/${w.m}`});
+else for(let k=0;k<w.m*2;k++){const rr=`Interval ${k+1}/${w.m*2}`;segs.push({l:w.i[k%w.i.length],d:2e4,w:1,r:rr});segs.push({l:'Rest',d:1e4,w:0,r:rr})}
+return{mode:'seg',title:w.n+' · '+WT[w.t],segs,meta}}
+function openT(o){T=Object.assign({k:0,i:0,rc:0,t0:Date.now(),s0:Date.now(),paused:0,pa:0,done:0,lb:0},o);
+const nx=T.mode=='seg'?'Skip ⏭':T.mode=='cap'?'+1 Round':T.st?'Next ✓':'Finish ✓';
+$('tm').className='tm';$('tm').innerHTML=`<div class=m id=tt></div><div id=tl></div><div id=tb></div><div class=bar><i id=tp></i></div><div id=ts></div><div class=tbtn><button data-a=tpause id=tpb>⏸ Pause</button><button data-a=tnext style="background:var(--g);color:#000">${nx}</button><button data-a=tstop>■ Stop</button></div>`;
+draw();clearInterval(iv);iv=setInterval(tick,200);try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>T.wl=w).catch(()=>{})}catch(e){}beep(880,.3)}
+function now(){return T.paused?T.pa:Date.now()}
+function draw(){if(!T||T.done)return;const n=now();let big,lab,sub='',pct=0,cls='tm';
+if(T.mode=='seg'){const g=T.segs[T.i],rem=Math.max(0,g.d-(n-T.s0));big=fmt(rem);lab=g.l;const nx=T.segs.slice(T.i+1).find(x=>x.w);sub=h(g.r)+(nx?'<div class=nx>Next: <b>'+h(nx.l)+'</b></div>':'');pct=1-rem/g.d;cls+=g.w?' w':' r'}
+else if(T.mode=='cap'){const rem=Math.max(0,T.cap-(n-T.t0));big=fmt(rem);lab='Rounds: '+T.rc;sub=T.items.map(h).join('<br>');pct=1-rem/T.cap}
+else{big=fmt(n-T.t0,1);if(T.st){const s=T.st[T.k];lab=s.l;sub=h(s.r)+(T.st[T.k+1]?'<div class=nx>Next: <b>'+h(T.st[T.k+1].l)+'</b></div>':'');pct=T.k/T.st.length}else{lab='For time';sub=T.items.map(h).join('<br>')}}
+$('tm').className=cls;$('tt').textContent=T.title;$('tl').textContent=lab;$('tb').textContent=big;$('ts').innerHTML=sub;$('tp').style.width=Math.min(100,pct*100)+'%'}
+function tick(){if(!T||T.paused||T.done)return;const n=Date.now();
+if(T.mode=='seg'){const g=T.segs[T.i],rem=g.d-(n-T.s0);if(rem<=0){if(T.i>=T.segs.length-1)return finish();T.s0+=g.d;T.i++;T.lb=0;beep(T.segs[T.i].w?1000:600,.35)}else{const c=Math.ceil(rem/1000);if(c<=3&&c!=T.lb){T.lb=c;beep(700,.1)}}}
+else if(T.mode=='cap'&&n-T.t0>=T.cap)return finish();draw()}
+function pause(){if(T.paused){const d=Date.now()-T.pa;T.s0+=d;T.t0+=d;T.paused=0;$('tpb').textContent='⏸ Pause'}else{T.paused=1;T.pa=Date.now();$('tpb').textContent='▶ Resume'}}
+function next(){if(T.mode=='seg'){const g=T.segs[T.i];if(T.i>=T.segs.length-1)return finish();T.i++;T.s0=Date.now();beep(900,.2)}
+else if(T.mode=='cap')T.rc++;else if(T.st){T.k++;if(T.k>=T.st.length)return finish()}else return finish();draw()}
+function finish(){if(T.done)return;T.done=1;T.dur=now()-T.t0;clearInterval(iv);try{T.wl&&T.wl.release()}catch(e){}beep(1200,.6);
+const m=T.meta,ex=T.mode=='cap'?`<div class=big>${T.rc} rounds</div>`:'';
+$('tm').className='tm';$('tm').innerHTML=`<div class=m>${h(T.title)}</div><div id=tl>Done 💪</div><div id=tb style="font-size:clamp(50px,14vw,150px)">${fmt(T.dur,1)}</div>${ex}<div class=tbtn style="margin-top:20px"><button data-a=tsave data-v=0 style="background:var(--g);color:#000">Save</button>${m.kind.startsWith('Main')?'<button data-a=tsave data-v=1>Save + finisher</button>':''}<button data-a=tdisc data-v=0>Discard</button></div>`}
+function closeT(save_,v){if(save_){const m=T.meta;S.hist.unshift({id:Date.now(),ts:Date.now(),day:m.day,kind:m.kind,type:m.type,rounds:T.mode=='cap'?T.rc:m.rounds,ex:m.ex,dur:T.dur});save()}
+const f=save_&&v=='1';T=null;$('tm').className='tm hide';$('tm').innerHTML='';S.tab='t';R();if(f)openT(mk('f'))}
+if(location.hash.startsWith('#cfg=')){try{localStorage.setItem('wpc',atob(location.hash.slice(5)));history.replaceState(null,'',location.pathname)}catch(e){}}
+R();pull();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!T)pull()});
+</script></body></html>
