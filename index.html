@@ -52,7 +52,7 @@ S.lib=Object.entries(LIB0).flatMap(([g,s])=>s.split('|').map(n=>({n,g})));
 try{const r=JSON.parse(localStorage.getItem('wp1')||'null');if(r)Object.assign(S,r,{tab:'t',arm:0})}catch(e){}
 S.def=Object.assign(cp(DEF0),S.def);S.cur=cp(S.def);S.fc=cp(S.fin);
 const snap=()=>{const{lib,def,fin,wods,hist,day,type,rounds,type2,rounds2}=S;return{lib,def,fin,wods,hist,day,type,rounds,type2,rounds2}};
-const CF=()=>{try{return JSON.parse(localStorage.getItem('wpc')||'null')}catch(e){return null}};
+const DU='https://workout-sync-5e01.diogoplour.workers.dev';const CF=()=>{let c=null;try{c=JSON.parse(localStorage.getItem('wpc')||'null')}catch(e){}return c&&c.pin?{url:c.url||DU,pin:c.pin}:null};
 let sync='',pt=null;
 function st(t){sync=t;const e=$('sy');if(e)e.textContent=t}
 async function api(m,b){const c=CF();const r=await fetch(c.url.replace(/\/$/,'')+'/data',{method:m,headers:{'X-PIN':c.pin,'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});if(!r.ok)throw new Error(r.status);return r.json()}
@@ -81,7 +81,7 @@ function viewE(){return `<h3>Exercises</h3>${Object.keys(G).map(g=>`<div class=m
 <div class=card><div class=row><input id=en placeholder="New exercise" class=grow><select id=eg>${Object.keys(G).map(g=>`<option value=${g}>${G[g]}</option>`).join('')}</select><button data-a=ladd>Add</button></div></div>
 <h3>Finisher WODs</h3>${S.wods.map(w=>`<div class=hi><div><b>${h(w.n)}</b><span class=tag>${WT[w.t]} · ${w.m} min</span><br><span class=m>${w.i.map(h).join(' · ')}</span></div><button class=sm data-a=wx data-v="${h(w.n)}">✕</button></div>`).join('')}
 <div class=card><input class=w id=wn placeholder="WOD name"><div class=row><select id=wt>${Object.keys(WT).map(t=>`<option value=${t}>${WT[t]}</option>`).join('')}</select><input id=wm type=number placeholder="minutes" style="width:110px"></div><textarea id=wi placeholder="One line per movement"></textarea><button style="margin-top:8px" data-a=wadd>Add WOD</button></div>
-<h3>GitHub sync <span id=sy class=tag>${h(sync)}</span></h3><div class=card><input class=w id=cu placeholder="Worker URL" value="${h((CF()||{}).url||'')}"><input class=w id=cp type=password placeholder="PIN" style="margin-top:8px" value="${h((CF()||{}).pin||'')}"><div class=row><button class="sm grow" data-a=cfg>Save &amp; sync</button><button class="sm grow" data-a=exp>Export JSON</button><button class="sm grow" data-a=link>Setup link</button></div><input class=w id=lk placeholder="Setup link appears here"></div>
+<h3>GitHub sync <span id=sy class=tag>${h(sync)}</span></h3><div class=card><input class=w id=cu placeholder="Worker URL" value="${h((CF()||{}).url||DU)}"><input class=w id=cp type=password placeholder="PIN" style="margin-top:8px" value="${h((CF()||{}).pin||'')}"><div class=row><button class="sm grow" data-a=cfg>Save &amp; sync</button><button class="sm grow" data-a=exp>Export JSON</button><button class="sm grow" data-a=link>Setup link</button></div><input class=w id=lk placeholder="Setup link appears here"></div>
 <button class=sm data-a=reset style="margin-top:20px">${S.arm?'Tap again to confirm reset':'Reset everything to defaults'}</button>`}
 function R(){$('app').innerHTML=S.tab=='t'?viewT():S.tab=='h'?viewH():viewE();$('nav').innerHTML=[['t','🏋️ Train'],['h','📈 History'],['e','⚙️ Edit']].map(([k,l])=>`<button class="${S.tab==k?'on':''}" data-a=tab data-v=${k}>${l}</button>`).join('')}
 function alt(i,d){const e=S.cur[d][i],g=gOf(e),p=S.lib.filter(x=>x.g==g&&!S.cur[d].includes(x.n));if(p.length)S.cur[d][i]=rnd(p).n}
