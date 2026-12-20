@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Workout Planner</title>
 <meta name="claude:search" content="A black, mobile and TV friendly home workout planner. Pick a Pull, Push or Full Body day, choose Tabata, EMOM or normal, shuffle exercises, add a CrossFit or Hyrox style finisher, run built-in timers, and log history. Also called a gym tracker or interval timer app.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#000;--c:#151515;--c2:#242424;--t:#f2f2f2;--m:#8a8a8a;--a:#ff5a1f;--g:#27c46b;--r:#3b82f6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html,body{margin:0;background:#000;color:var(--t);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:clamp(16px,1.2vw+10px,24px)}
@@ -66,13 +67,13 @@ const opts=sel=>Object.keys(G).map(g=>`<optgroup label="${G[g]}">${S.lib.filter(
 function blk(n){const d=S.day,k=d+(n>1?'2':''),ty=n>1?S.type2:S.type,r=n>1?S.rounds2:S.rounds,ex=S.cur[k];
 return `<h3>Main ${n}${n>1?' · optional':''}</h3><div class=pills>${TY.map(x=>`<button class="${ty==x?'on':''}" data-a=ty data-n=${n} data-v=${x}>${x}</button>`).join('')}</div>
 <div class=row><span class=m>Rounds</span><button data-a=rd data-n=${n} data-v=-1>−</button><b class=big>${r}</b><button data-a=rd data-n=${n} data-v=1>+</button></div>
-<div class=card>${ex.map((e,i)=>`<div class=ex><span class=nm>${h(e)}</span><button data-a=hl data-n=${n} data-i=${i} aria-label="How to" style="padding:6px 14px">?</button><button data-a=rx data-n=${n} data-i=${i} aria-label="Random alternative">🎲</button><select data-c=sel data-n=${n} data-i=${i}>${opts(e)}</select></div>`).join('')}</div>
+<div class=card>${ex.map((e,i)=>`<div class=ex><span class=nm>${h(e)}</span><button data-a=rx data-n=${n} data-i=${i} aria-label="Random alternative">🎲</button><select data-c=sel data-n=${n} data-i=${i}>${opts(e)}</select></div>`).join('')}</div>
 <div class=row><button class="sm grow" data-a=shuf data-n=${n}>🎲 Shuffle all</button><button class="sm grow" data-a=rst data-n=${n}>↺ Reset</button><button class="sm grow" data-a=setdef data-n=${n}>★ Set as ${LB[d]} default</button></div>
 <button class="go${n>1?' f':''}" data-a=sm data-n=${n}>▶ Start Main ${n} · ${ty} · ${r} rounds</button>`}
 function viewT(){const d=S.day,ex=S.cur[d],w=S.wods.find(x=>x.n==S.fc[d])||S.wods[0];
 return `<div class=row><button class="sm grow" id=sb data-a=sync style="${(sync||'')[0]=='⚠'?'background:#7a1f1f':(sync||'')[0]=='✓'?'background:#14502c':''}">⟳ ${h(sync||(CF()?'tap to sync':'enter PIN to sync'))}</button></div><div class=pills>${Object.keys(LB).map(x=>`<button class="${d==x?'on':''}" data-a=day data-v=${x}>${LB[x]}</button>`).join('')}</div>
 ${blk(1)}${blk(2)}
-<h3>Finisher</h3><div class=card><div class=row><b class=grow>${h(w.n)}<span class=tag>${WT[w.t]} · ${w.m} min</span></b><button data-a=hf aria-label="Info" style="padding:6px 14px">?</button><button data-a=fr>🎲</button><select data-c=fsel>${S.wods.map(x=>`<option ${x.n==w.n?'selected':''}>${h(x.n)}</option>`).join('')}</select></div>
+<h3>Finisher</h3><div class=card><div class=row><b class=grow>${h(w.n)}<span class=tag>${WT[w.t]} · ${w.m} min</span></b><button data-a=fr>🎲</button><select data-c=fsel>${S.wods.map(x=>`<option ${x.n==w.n?'selected':''}>${h(x.n)}</option>`).join('')}</select></div>
 <div class=m>${w.i.map(h).join('<br>')}</div><div class=row><button class="sm grow" data-a=fdef>★ Set as ${LB[d]} default</button></div></div>
 <button class="go f" data-a=sf>▶ Start finisher</button>`}
 function viewH(){const wk=Date.now()-6048e5,hw=S.hist.filter(x=>x.ts>wk);
@@ -104,18 +105,12 @@ else if(a=='wadd'){const n=$('wn').value.trim(),it=$('wi').value.split('\n').map
 else if(a=='sync'){if(!CF())askPin();else pull(1);return}
 else if(a=='pinok'){let c={};try{c=JSON.parse(localStorage.getItem('wpc')||'{}')}catch(e){}localStorage.setItem('wpc',JSON.stringify({url:c.url||DU,pin:$('pi').value}));$('pm').className='md hide';pull(1);return}
 else if(a=='pinx'){$('pm').className='md hide';return}
-else if(a=='hl'){help(S.cur[K][i]);return}
-else if(a=='hf'){help(S.fc[d],1);return}
-else if(a=='hx'){$('hp').className='md hide';return}
-else if(a=='thelp'){const c=curName();if(c)help(c);return}
 else if(a=='cfg'){localStorage.setItem('wpc',JSON.stringify({url:$('cu').value.trim(),pin:$('cp').value}));pull(1);return}
 else if(a=='link'){$('lk').value=location.href.split('#')[0]+'#cfg='+btoa(localStorage.getItem('wpc')||'');$('lk').select();return}
 else if(a=='exp'){const u=URL.createObjectURL(new Blob([JSON.stringify(snap(),null,1)],{type:'application/json'})),el=document.createElement('a');el.href=u;el.download='workout-data.json';el.click();return}
 else if(a=='reset'){if(!S.arm){S.arm=1}else{try{localStorage.removeItem('wp1')}catch(e){}location.reload();return}}
 R()});
 document.addEventListener('change',ev=>{const c=ev.target.dataset.c;if(!c)return;if(c=='sel')S.cur[S.day+(ev.target.dataset.n>1?'2':'')][+ev.target.dataset.i]=ev.target.value;else if(c=='fsel')S.fc[S.day]=ev.target.value;R()});
-const CUE={pv:'Hang with a full grip and shoulders down. Pull your chest toward the bar, elbows to your ribs, then lower under control to a full hang.',ph:'Keep the body straight like a plank. Pull your chest to the bar or handles, squeeze the shoulder blades, lower slowly. Walk the feet forward to make it harder.',bi:'Keep elbows pinned and shoulders down. Lift with control, pause at the top, no swinging.',pu:'Hands under shoulders, body in one line. Lower your chest to the floor with elbows about 45°, then press up without sagging.',ps:'Brace your core and press in a straight line without flaring the ribs. For pike variations keep hips high and lower your head between your hands.',dp:'Shoulders down and back, slight forward lean for chest. Lower until upper arms are parallel to the floor, then press to straight arms.',tr:'Keep upper arms still and elbows pointing forward. Extend fully, lower slowly.',lg:'Weight on the mid-foot, knees tracking over toes, chest up. Go to at least parallel and drive up through the heels.',hg:'Hinge at the hips with a flat back and soft knees. Snap the hips forward to stand tall and let the arms follow.',co:'Ribs down and lower back pressed to the floor. Move slowly, exhale on the effort and do not let the back arch.',cd:'Stay light on your feet and keep a steady rhythm. Quality first: slow down before your form breaks.'};
-function help(n,w){const g=gOf(n),q=encodeURIComponent(n+(w?' crossfit workout':' exercise'));$('hp').innerHTML=`<div class=card style="max-width:560px"><h2 style="margin:0 0 6px">${h(n)}</h2><div class=m>${g?G[g]:'Finisher'}</div><p>${h(CUE[g]||'Do the movements in order and scale reps or weight so you keep moving with good form.')}</p><div class=row><a class=lk target=_blank rel=noopener href="https://www.google.com/search?tbm=isch&q=${q}+gif">🖼 Images / GIFs</a><a class=lk target=_blank rel=noopener href="https://www.youtube.com/results?search_query=${q}+how+to">▶ Video</a></div><button class="go" data-a=hx>Close</button></div>`;$('hp').className='md'}
 function curName(){if(!T||T.done)return'';if(T.ready)return T.mode=='seg'?T.segs[0].l:T.st?T.st[0].l:'';if(T.mode=='seg'){const g=T.segs[T.i],x=g.w?g:T.segs.slice(T.i+1).find(y=>y.w);return x?x.l:''}return T.st?T.st[T.k].l:''}
 // ---- timers
 let T=null,iv=null,ac=null;
@@ -134,7 +129,7 @@ else for(let k=0;k<w.m*2;k++){const rr=`Interval ${k+1}/${w.m*2}`;segs.push({l:w
 return{mode:'seg',title:w.n+' · '+WT[w.t],segs,meta}}
 function openT(o){T=Object.assign({k:0,i:0,rc:0,t0:Date.now(),s0:Date.now(),paused:0,pa:0,done:0,lb:0,ready:1,rs:Date.now()},o);
 const nx=T.mode=='seg'?'Skip ⏭':T.mode=='cap'?'+1 Round':T.st?'Next ✓':'Finish ✓';
-$('tm').className='tm';$('tm').innerHTML=`<div class=m id=tt></div><div id=tl></div><div id=tb></div><div class=bar><i id=tp></i></div><div id=ts></div><div class=tbtn><button data-a=tpause id=tpb>⏸ Pause</button><button data-a=tnext style="background:var(--g);color:#000">${nx}</button><button data-a=thelp>?</button><button data-a=tstop>■ Stop</button></div>`;
+$('tm').className='tm';$('tm').innerHTML=`<div class=m id=tt></div><div id=tl></div><div id=tb></div><div class=bar><i id=tp></i></div><div id=ts></div><div class=tbtn><button data-a=tpause id=tpb>⏸ Pause</button><button data-a=tnext style="background:var(--g);color:#000">${nx}</button><button data-a=tstop>■ Stop</button></div>`;
 draw();clearInterval(iv);iv=setInterval(tick,200);try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>T.wl=w).catch(()=>{})}catch(e){}beep(880,.3)}
 function now(){return T.paused?T.pa:Date.now()}
 function draw(){if(!T||T.done)return;const n=now();let big,lab,sub='',pct=0,cls='tm';
@@ -156,5 +151,5 @@ $('tm').className='tm';$('tm').innerHTML=`<div class=m>${h(T.title)}</div><div i
 function closeT(save_,v){if(save_){const m=T.meta;S.hist.unshift({id:Date.now(),ts:Date.now(),day:m.day,kind:m.kind,type:m.type,rounds:T.mode=='cap'?T.rc:m.rounds,ex:m.ex,dur:T.dur});save()}
 const nx=save_?v:'';T=null;$('tm').className='tm hide';$('tm').innerHTML='';S.tab='t';R();if(nx=='f')openT(mk('f'));else if(nx=='m2')openT(mk('m','2'))}
 if(location.hash.startsWith('#cfg=')){try{localStorage.setItem('wpc',atob(location.hash.slice(5)));history.replaceState(null,'',location.pathname)}catch(e){}}
-R();pull();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!T)pull()});
+R();pull();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!T)pull()});
 </script></body></html>
