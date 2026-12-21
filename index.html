@@ -87,7 +87,7 @@ function viewE(){return `<h3>Exercises</h3>${Object.keys(G).map(g=>`<div class=m
 <h3>Finisher WODs</h3>${S.wods.map(w=>`<div class=hi><div><b>${h(w.n)}</b><span class=tag>${WT[w.t]} · ${w.m} min</span><br><span class=m>${w.i.map(h).join(' · ')}</span></div><button class=sm data-a=wx data-v="${h(w.n)}">✕</button></div>`).join('')}
 <div class=card><input class=w id=wn placeholder="WOD name"><div class=row><select id=wt>${Object.keys(WT).map(t=>`<option value=${t}>${WT[t]}</option>`).join('')}</select><input id=wm type=number placeholder="minutes" style="width:110px"></div><textarea id=wi placeholder="One line per movement"></textarea><button style="margin-top:8px" data-a=wadd>Add WOD</button></div>
 <h3>GitHub sync <span id=sy class=tag>${h(sync)}</span></h3><div class=card><input class=w id=cu placeholder="Worker URL" value="${h((CF()||{}).url||DU)}"><input class=w id=cp type=password placeholder="PIN" style="margin-top:8px" value="${h((CF()||{}).pin||'')}"><div class=row><button class="sm grow" data-a=cfg>Save &amp; sync</button><button class="sm grow" data-a=exp>Export JSON</button><button class="sm grow" data-a=link>Setup link</button></div><input class=w id=lk placeholder="Setup link appears here"></div>
-<button class=sm data-a=reset style="margin-top:20px">${S.arm?'Tap again to confirm reset':'Reset everything to defaults'}</button>`}
+<h3>App</h3><div class=card><div class=m>Version ${VER}</div><button class="sm" data-a=upd style="margin-top:8px">⟳ Update app (clear cache)</button></div><button class=sm data-a=reset style="margin-top:20px">${S.arm?'Tap again to confirm reset':'Reset everything to defaults'}</button>`}
 function R(){$('app').innerHTML=S.tab=='t'?viewT():S.tab=='a'?viewA():S.tab=='h'?viewH():viewE();$('nav').innerHTML=[['t','🏋️ Train'],['a','⚡ HIIT'],['h','📈 History'],['e','⚙️ Edit']].map(([k,l])=>`<button class="${S.tab==k?'on':''}" data-a=tab data-v=${k}>${l}</button>`).join('')}
 function alt(i,d){const e=S.cur[d][i],g=gOf(e),p=S.lib.filter(x=>x.g==g&&!S.cur[d].includes(x.n));if(p.length)S.cur[d][i]=rnd(p).n}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,d=S.day,i=+b.dataset.i,n=b.dataset.n>1?'2':'',K=d+n;
@@ -104,6 +104,7 @@ else if(a=='lx'){S.lib=S.lib.filter(x=>x.n!=v);for(const k in S.def)S.def[k]=S.d
 else if(a=='ladd'){const n=$('en').value.trim();if(n&&!S.lib.some(x=>x.n==n)){S.lib.push({n,g:$('eg').value});save()}}
 else if(a=='wx'){S.wods=S.wods.filter(x=>x.n!=v);for(const k in S.fin){if(!S.wods.some(x=>x.n==S.fin[k]))S.fin[k]=(S.wods[0]||{}).n}S.fc=cp(S.fin);save()}
 else if(a=='wadd'){const n=$('wn').value.trim(),it=$('wi').value.split('\n').map(x=>x.trim()).filter(Boolean);if(n&&it.length&&!S.wods.some(x=>x.n==n)){S.wods.push({n,t:$('wt').value,m:+$('wm').value||10,i:it});save()}}
+else if(a=='upd'){updApp();return}
 else if(a=='afmt'){S.hf=v;genA()}else if(a=='atime'){S.hmin=+v;genA()}else if(a=='afoc'){S.hfocus=v;genA()}
 else if(a=='ashuf')genA();else if(a=='aswap'){const g=S.hi[i].g;S.hi[i].n=pickA(g,S.hi.map(x=>x.n))}
 else if(a=='afav'){S.favs.unshift({fmt:S.hf,min:S.hmin,foc:S.hfocus,items:cp(S.hi)});save()}
@@ -140,6 +141,8 @@ return `<h3>Format</h3>${pl([['c','40/20'],['t','Tabata'],['e','EMOM'],['m','Mac
 <div class=row><button class="sm grow" data-a=ashuf>🎲 Shuffle all</button><button class="sm grow" data-a=afav>★ Save session</button></div>
 <button class=go data-a=astart>▶ Start</button>
 ${S.favs.length?`<h3>Saved sessions</h3>${S.favs.map((f,i)=>`<div class=hi><div><b>${h(FT[f.fmt])}</b><span class=tag>${f.min} min</span><br><span class=m>${f.items.map(x=>h(x.n)).join(' · ')}</span></div><button class=sm data-a=aload data-i=${i}>Load</button><button class=sm data-a=adel data-i=${i}>✕</button></div>`).join('')}`:''}`}
+const VER='2026-12-21-3';
+async function updApp(){try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 // ---- timers
 let T=null,iv=null,ac=null;
 function beep(f,d){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
@@ -179,5 +182,5 @@ $('tm').className='tm';$('tm').innerHTML=`<div class=m>${h(T.title)}</div><div i
 function closeT(save_,v){if(save_){const m=T.meta;S.hist.unshift({id:Date.now(),ts:Date.now(),day:m.day,kind:m.kind,type:m.type,rounds:T.mode=='cap'?T.rc:m.rounds,ex:m.ex,dur:T.dur});save()}
 const nx=save_?v:'',tb=T.meta.day=='hiit'?'a':'t';T=null;$('tm').className='tm hide';$('tm').innerHTML='';S.tab=tb;R();if(nx=='f')openT(mk('f'));else if(nx=='m2')openT(mk('m','2'))}
 if(location.hash.startsWith('#cfg=')){try{localStorage.setItem('wpc',atob(location.hash.slice(5)));history.replaceState(null,'',location.pathname)}catch(e){}}
-genA();R();pull();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!T)pull()});
+genA();R();pull();if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!T)location.reload()})}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!T)pull()});
 </script></body></html>
