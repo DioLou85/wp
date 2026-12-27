@@ -50,46 +50,55 @@ const WODS0=[
 {n:'Rope Tabata',t:'tabata',m:8,i:['Battle rope waves','Mountain climbers','Jump rope','KB swings']}];
 const LB={pull:'Pull',push:'Push',full:'Full Body'},TY=['Tabata','EMOM','Normal'],DR={Tabata:4,EMOM:4,Normal:3},WT={amrap:'AMRAP',fortime:'For time',emom:'EMOM',tabata:'Tabata'};
 const rnd=a=>a[Math.floor(Math.random()*a.length)],cp=a=>JSON.parse(JSON.stringify(a));
-let S={tab:'t',day:'pull',type:'Tabata',rounds:4,type2:'Tabata',rounds2:4,hf:'c',hmin:20,hfocus:'fu',favs:[],hi:[],lib:[],def:cp(DEF0),fin:{pull:'Cindy',push:'Mary',full:'Mini Hyrox'},wods:cp(WODS0),hist:[],arm:0};
+const WU0=['Jumping jacks','Arm circles','Hip circles','Bodyweight squats','Inchworms','Scapular pulls (hang)','Plank shoulder taps','High knees'],CL0=['Child pose','Cat-cow','Doorway chest stretch','Cross-body shoulder stretch','Lat stretch (hang or kneel)','Quad stretch','Hamstring stretch','Hip flexor stretch'];
+let S={tab:'t',day:'pull',type:'Tabata',rounds:4,type2:'Tabata',rounds2:4,hf:'c',hmin:20,hfocus:'fu',favs:[],hi:[],avoid:[],del:[],wu:[...WU0],cl:[...CL0],tmW:20,tmR:10,tmE:60,rest:0,lib:[],def:cp(DEF0),fin:{pull:'Cindy',push:'Mary',full:'Mini Hyrox'},wods:cp(WODS0),hist:[],arm:0};
 S.lib=Object.entries(LIB0).flatMap(([g,s])=>s.split('|').map(n=>({n,g})));
 try{const r=JSON.parse(localStorage.getItem('wp1')||'null');if(r)Object.assign(S,r,{tab:'t',arm:0})}catch(e){}
 S.def=Object.assign(cp(DEF0),S.def);S.cur=cp(S.def);S.fc=cp(S.fin);
-const snap=()=>{const{lib,def,fin,wods,hist,day,type,rounds,type2,rounds2,favs,libv}=S;return{lib,def,fin,wods,hist,day,type,rounds,type2,rounds2,favs,libv}};
+const SETK=['lib','def','fin','wods','libv','avoid','wu','cl','tmW','tmR','tmE','rest'];
+const sj=()=>JSON.stringify(SETK.map(k=>S[k]));
+const snap=()=>{const{lib,def,fin,wods,hist,day,type,rounds,type2,rounds2,favs,libv,avoid,wu,cl,tmW,tmR,tmE,rest,del,smt}=S;return{lib,def,fin,wods,hist,day,type,rounds,type2,rounds2,favs,libv,avoid,wu,cl,tmW,tmR,tmE,rest,del,smt}};
 const DU='https://workout-sync-5e01.diogoplour.workers.dev';const CF=()=>{let c=null;try{c=JSON.parse(localStorage.getItem('wpc')||'null')}catch(e){}return c&&c.pin?{url:c.url||DU,pin:c.pin}:null};
 let sync='',pt=null;
 function st(t){sync=t;const e=$('sy');if(e)e.textContent=t;const b=$('sb');if(b){b.textContent='⟳ '+t;b.style.background=t[0]=='⚠'?'#7a1f1f':t[0]=='✓'?'#14502c':''}}
 async function api(m,b){const c=CF();const r=await fetch(c.url.replace(/\/$/,'')+'/data',{method:m,headers:{'X-PIN':c.pin,'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});if(!r.ok)throw new Error(r.status);return r.json()}
 const em=e=>e.message=='401'?'⚠ wrong PIN':e.message=='502'?'⚠ GitHub error (token/repo)':/^\d+$/.test(e.message)?'⚠ server error '+e.message:'⚠ cannot reach server';
-async function push(){if(!CF())return;st('syncing…');try{await api('PUT',snap());st('✓ synced')}catch(e){st(em(e))}}
-async function pull(u){if(!CF())return;st('syncing…');try{const r=await api('GET');if(r&&r.lib){Object.assign(S,r);migrate();S.def=Object.assign(cp(DEF0),S.def);S.cur=cp(S.def);S.fc=cp(S.fin);try{localStorage.setItem('wp1',JSON.stringify(snap()))}catch(e){}st('✓ synced');R()}else await push()}catch(e){st(em(e));if(u&&e.message=='401')askPin('Wrong PIN, try again')}}
+function mergeR(r){const del=[...new Set([...(S.del||[]),...(r.del||[])])],fid=x=>{if(x.id===undefined)x.id='f'+(x.items||[]).map(y=>y.n).join('|');return x},mg=(a,b)=>{const m={};[...(b||[]),...(a||[])].forEach(x=>{fid(x);m[x.id]=x});return Object.values(m).filter(x=>!del.includes(x.id))};
+S.del=del;S.hist=mg(S.hist,r.hist).sort((a,b)=>b.ts-a.ts);S.favs=mg(S.favs,r.favs);
+if(S.smt===undefined||(r.smt||0)>S.smt){SETK.forEach(k=>{if(r[k]!==undefined)S[k]=r[k]});if(r.smt!==undefined)S.smt=r.smt;S.def=Object.assign(cp(DEF0),S.def);S.cur=cp(S.def);S.fc=cp(S.fin)}
+migrate();S._sj=sj()}
+async function put(){await api('PUT',snap());st('✓ synced')}
+async function push(){if(!CF())return;st('syncing…');try{const r=await api('GET');if(r&&r.lib)mergeR(r);await put()}catch(e){st(em(e))}}
+async function pull(u){if(!CF())return;st('syncing…');try{const r=await api('GET');if(r&&r.lib){mergeR(r);try{localStorage.setItem('wp1',JSON.stringify(snap()))}catch(e){}st('✓ synced');R();if(S.hist.length!=(r.hist||[]).length||S.favs.length!=(r.favs||[]).length||S.del.length!=(r.del||[]).length||(S.smt||0)>(r.smt||0))await put()}else await put()}catch(e){st(em(e));if(u&&e.message=='401')askPin('Wrong PIN, try again')}}
 function askPin(msg){$('pm').innerHTML=`<div class=card style="width:min(92%,420px)"><h3 style="margin:0 0 8px">Sync PIN</h3><div class=m>${h(msg||'Enter your PIN to sync with GitHub')}</div><input class=w id=pi type=password placeholder="PIN" style="margin:10px 0" onkeydown="if(event.key=='Enter')document.querySelector('[data-a=pinok]').click()"><div class=row><button class=pr data-a=pinok style="flex:1">Save &amp; sync</button><button data-a=pinx>Cancel</button></div></div>`;$('pm').className='md';setTimeout(()=>$('pi').focus(),50)}
-function save(){try{localStorage.setItem('wp1',JSON.stringify(snap()))}catch(e){}clearTimeout(pt);pt=setTimeout(push,800)}
+function save(){const j=sj();if(j!=S._sj){S.smt=Date.now();S._sj=j}try{localStorage.setItem('wp1',JSON.stringify(snap()))}catch(e){}clearTimeout(pt);pt=setTimeout(push,800)}
 const gOf=n=>(S.lib.find(x=>x.n==n)||{}).g;
 const opts=sel=>Object.keys(G).map(g=>`<optgroup label="${G[g]}">${S.lib.filter(x=>x.g==g).map(x=>`<option ${x.n==sel?'selected':''}>${h(x.n)}</option>`).join('')}</optgroup>`).join('');
 function blk(n){const d=S.day,k=d+(n>1?'2':''),ty=n>1?S.type2:S.type,r=n>1?S.rounds2:S.rounds,ex=S.cur[k];
 return `<h3>Main ${n}${n>1?' · optional':''}</h3><div class=pills>${TY.map(x=>`<button class="${ty==x?'on':''}" data-a=ty data-n=${n} data-v=${x}>${x}</button>`).join('')}</div>
-<div class=row><span class=m>Rounds</span><button data-a=rd data-n=${n} data-v=-1>−</button><b class=big>${r}</b><button data-a=rd data-n=${n} data-v=1>+</button></div>
+<div class=row><span class=m>Rounds</span><button data-a=rd data-n=${n} data-v=-1>−</button><b class=big>${r}</b><button data-a=rd data-n=${n} data-v=1>+</button>${tmSel(ty)}</div>
 <div class=card>${ex.map((e,i)=>`<div class=ex><span class=nm>${h(e)}</span><button data-a=rx data-n=${n} data-i=${i} aria-label="Random alternative">🎲</button><select data-c=sel data-n=${n} data-i=${i}>${opts(e)}</select></div>`).join('')}</div>
 <div class=row><button class="sm grow" data-a=shuf data-n=${n}>🎲 Shuffle all</button><button class="sm grow" data-a=rst data-n=${n}>↺ Reset</button><button class="sm grow" data-a=setdef data-n=${n}>★ Set as ${LB[d]} default</button></div>
 <button class="go${n>1?' f':''}" data-a=sm data-n=${n}>▶ Start Main ${n} · ${ty} · ${r} rounds</button>`}
 function viewT(){const d=S.day,ex=S.cur[d],w=S.wods.find(x=>x.n==S.fc[d])||S.wods[0];
-return `<div class=row><button class="sm grow" id=sb data-a=sync style="${(sync||'')[0]=='⚠'?'background:#7a1f1f':(sync||'')[0]=='✓'?'background:#14502c':''}">⟳ ${h(sync||(CF()?'tap to sync':'enter PIN to sync'))}</button></div><div class=pills>${Object.keys(LB).map(x=>`<button class="${d==x?'on':''}" data-a=day data-v=${x}>${LB[x]}</button>`).join('')}</div>
+return `<div class=row><button class="sm grow" id=sb data-a=sync style="${(sync||'')[0]=='⚠'?'background:#7a1f1f':(sync||'')[0]=='✓'?'background:#14502c':''}">⟳ ${h(sync||(CF()?'tap to sync':'enter PIN to sync'))}</button></div>${WB}<button class=sm data-a=sur style="width:100%;margin-bottom:6px">🎲 Surprise me (random workout)</button><div class=pills>${Object.keys(LB).map(x=>`<button class="${d==x?'on':''}" data-a=day data-v=${x}>${LB[x]}</button>`).join('')}</div>
 ${blk(1)}${blk(2)}
 <h3>Finisher</h3><div class=card><div class=row><b class=grow>${h(w.n)}<span class=tag>${WT[w.t]} · ${w.m} min</span></b><button data-a=fr>🎲</button><select data-c=fsel>${S.wods.map(x=>`<option ${x.n==w.n?'selected':''}>${h(x.n)}</option>`).join('')}</select></div>
 <div class=m>${w.i.map(h).join('<br>')}</div><div class=row><button class="sm grow" data-a=fdef>★ Set as ${LB[d]} default</button></div></div>
 <button class="go f" data-a=sf>▶ Start finisher</button>`}
 function viewH(){const wk=Date.now()-6048e5,hw=S.hist.filter(x=>x.ts>wk);
-return `<div class=card><b>${hw.length}</b> sessions this week · <b>${Math.round(hw.reduce((a,x)=>a+x.dur,0)/60000)}</b> min · ${S.hist.length} total</div>
+return `${statsH()}
 <h3>Add manually</h3><div class=card><div class=row><select id=mk><option>Main</option><option>Finisher</option><option>Cardio</option></select><select id=md>${Object.keys(LB).map(x=>`<option value=${x}>${LB[x]}</option>`).join('')}</select><input id=mm type=number placeholder="min" style="width:90px"></div><input class=w id=mn placeholder="Notes (weights, reps, rounds...)"><button class="sm" style="margin-top:8px" data-a=hadd>Add</button></div>
 <h3>History</h3>${S.hist.length?S.hist.map(x=>`<div class=hi><div><b>${new Date(x.ts).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}</b> · ${LB[x.day]||(x.day=='hiit'?'HIIT':x.day)} · ${h(x.kind)} ${x.type?'· '+h(x.type):''}${x.rounds?' · '+x.rounds+(x.kind=='Finisher'?' rds':' rounds'):''} · ${Math.round(x.dur/60000)} min<br><span class=m>${h((x.ex||[]).join(', '))} ${h(x.note||'')}</span></div><button class=sm data-a=hdel data-i=${x.id}>✕</button></div>`).join(''):'<p class=m>Nothing logged yet.</p>'}`}
-function viewE(){return `<h3>Exercises</h3>${Object.keys(G).map(g=>`<div class=m style="margin-top:10px">${G[g]}</div>${S.lib.filter(x=>x.g==g).map(x=>`<span class=chip>${h(x.n)}<button data-a=lx data-v="${h(x.n)}">✕</button></span>`).join('')}`).join('')}
+function viewE(){return `<h3>Exercises</h3><div class=m>🚫 = never picked at random (still available manually) · ✕ = remove</div>${Object.keys(G).map(g=>`<div class=m style="margin-top:10px">${G[g]}</div>${S.lib.filter(x=>x.g==g).map(x=>`<span class=chip style="${(S.avoid||[]).includes(x.n)?'opacity:.45;text-decoration:line-through':''}">${h(x.n)}<button data-a=lav data-v="${h(x.n)}" aria-label="Avoid exercise">🚫</button><button data-a=lx data-v="${h(x.n)}">✕</button></span>`).join('')}`).join('')}
 <div class=card><div class=row><input id=en placeholder="New exercise" class=grow><select id=eg>${Object.keys(G).map(g=>`<option value=${g}>${G[g]}</option>`).join('')}</select><button data-a=ladd>Add</button></div></div>
 <h3>Finisher WODs</h3>${S.wods.map(w=>`<div class=hi><div><b>${h(w.n)}</b><span class=tag>${WT[w.t]} · ${w.m} min</span><br><span class=m>${w.i.map(h).join(' · ')}</span></div><button class=sm data-a=wx data-v="${h(w.n)}">✕</button></div>`).join('')}
 <div class=card><input class=w id=wn placeholder="WOD name"><div class=row><select id=wt>${Object.keys(WT).map(t=>`<option value=${t}>${WT[t]}</option>`).join('')}</select><input id=wm type=number placeholder="minutes" style="width:110px"></div><textarea id=wi placeholder="One line per movement"></textarea><button style="margin-top:8px" data-a=wadd>Add WOD</button></div>
 <h3>GitHub sync <span id=sy class=tag>${h(sync)}</span></h3><div class=card><input class=w id=cu placeholder="Worker URL" value="${h((CF()||{}).url||DU)}"><input class=w id=cp type=password placeholder="PIN" style="margin-top:8px" value="${h((CF()||{}).pin||'')}"><div class=row><button class="sm grow" data-a=cfg>Save &amp; sync</button><button class="sm grow" data-a=exp>Export JSON</button><button class="sm grow" data-a=link>Setup link</button></div><input class=w id=lk placeholder="Setup link appears here"></div>
+<h3>Warm-up &amp; cool-down (30s per move)</h3><div class=card><div class=m>Warm-up, one move per line</div><textarea id=wut>${h((S.wu||[]).join('\n'))}</textarea><div class=m style="margin-top:8px">Cool-down, one move per line</div><textarea id=clt>${h((S.cl||[]).join('\n'))}</textarea><button class=sm data-a=wusave style="margin-top:8px">Save</button></div>
 <h3>App</h3><div class=card><div class=m>Version ${VER}</div><button class="sm" data-a=upd style="margin-top:8px">⟳ Update app (clear cache)</button></div><button class=sm data-a=reset style="margin-top:20px">${S.arm?'Tap again to confirm reset':'Reset everything to defaults'}</button>`}
 function R(){$('app').innerHTML=S.tab=='t'?viewT():S.tab=='a'?viewA():S.tab=='h'?viewH():viewE();$('nav').innerHTML=[['t','🏋️ Train'],['a','⚡ HIIT'],['h','📈 History'],['e','⚙️ Edit']].map(([k,l])=>`<button class="${S.tab==k?'on':''}" data-a=tab data-v=${k}>${l}</button>`).join('')}
-function alt(i,d){const e=S.cur[d][i],g=gOf(e),p=S.lib.filter(x=>x.g==g&&!S.cur[d].includes(x.n));if(p.length)S.cur[d][i]=rnd(p).n}
+function alt(i,d){const e=S.cur[d][i],g=gOf(e),p=S.lib.filter(x=>x.g==g&&!S.cur[d].includes(x.n)&&!(S.avoid||[]).includes(x.n));if(p.length)S.cur[d][i]=rnd(p).n}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,d=S.day,i=+b.dataset.i,n=b.dataset.n>1?'2':'',K=d+n;
 if(a=='tab')S.tab=v;else if(a=='day')S.day=v;else if(a=='ty'){S['type'+n]=v;S['rounds'+n]=DR[v]}
 else if(a=='rd')S['rounds'+n]=Math.max(1,Math.min(10,S['rounds'+n]+ +v));else if(a=='rx')alt(i,K);else if(a=='shuf')S.cur[K].forEach((_,j)=>alt(j,K));
@@ -99,17 +108,21 @@ else if(a=='sm')return openT(mk('m',n));else if(a=='sf')return openT(mk('f'));
 else if(a=='tstop')return finish();else if(a=='tpause')return pause();else if(a=='tnext')return next();
 else if(a=='tsave')return closeT(1,v);else if(a=='tdisc')return closeT(0,v);
 else if(a=='hadd'){const m=+$('mm').value||0;S.hist.unshift({id:Date.now(),ts:Date.now(),day:$('md').value,kind:$('mk').value,dur:m*60000,note:$('mn').value});save()}
-else if(a=='hdel'){S.hist=S.hist.filter(x=>x.id!=i);save()}
+else if(a=='hdel'){S.hist=S.hist.filter(x=>x.id!=i);S.del.push(i);save()}
 else if(a=='lx'){S.lib=S.lib.filter(x=>x.n!=v);for(const k in S.def)S.def[k]=S.def[k].filter(x=>x!=v);S.cur=cp(S.def);save()}
 else if(a=='ladd'){const n=$('en').value.trim();if(n&&!S.lib.some(x=>x.n==n)){S.lib.push({n,g:$('eg').value});save()}}
 else if(a=='wx'){S.wods=S.wods.filter(x=>x.n!=v);for(const k in S.fin){if(!S.wods.some(x=>x.n==S.fin[k]))S.fin[k]=(S.wods[0]||{}).n}S.fc=cp(S.fin);save()}
 else if(a=='wadd'){const n=$('wn').value.trim(),it=$('wi').value.split('\n').map(x=>x.trim()).filter(Boolean);if(n&&it.length&&!S.wods.some(x=>x.n==n)){S.wods.push({n,t:$('wt').value,m:+$('wm').value||10,i:it});save()}}
+else if(a=='wu'||a=='cl'){if((a=='wu'?S.wu:S.cl).length)return openT(mkW(a))}
+else if(a=='sur'){if(Math.random()<.34){S.hf=rnd(['c','t','e','m','l']);S.hmin=rnd([10,15,20]);S.hfocus=rnd(['fu','up','lo']);genA();S.tab='a'}else{S.day=rnd(['pull','push','full']);S.type=rnd(TY);S.rounds=DR[S.type];S.type2=rnd(TY);S.rounds2=DR[S.type2];['','2'].forEach(x=>{const kk=S.day+x;S.cur[kk]=[...S.def[kk]];S.cur[kk].forEach((_,j)=>alt(j,kk))});S.fc[S.day]=rnd(S.wods).n}}
+else if(a=='lav'){S.avoid=S.avoid||[];S.avoid=S.avoid.includes(v)?S.avoid.filter(x=>x!=v):[...S.avoid,v];save()}
+else if(a=='wusave'){S.wu=$('wut').value.split('\n').map(x=>x.trim()).filter(Boolean);S.cl=$('clt').value.split('\n').map(x=>x.trim()).filter(Boolean);save()}
 else if(a=='upd'){updApp();return}
 else if(a=='afmt'){S.hf=v;genA()}else if(a=='atime'){S.hmin=+v;genA()}else if(a=='afoc'){S.hfocus=v;genA()}
 else if(a=='ashuf')genA();else if(a=='aswap'){const g=S.hi[i].g;S.hi[i].n=pickA(g,S.hi.map(x=>x.n))}
-else if(a=='afav'){S.favs.unshift({fmt:S.hf,min:S.hmin,foc:S.hfocus,items:cp(S.hi)});save()}
+else if(a=='afav'){S.favs.unshift({id:Date.now(),fmt:S.hf,min:S.hmin,foc:S.hfocus,items:cp(S.hi)});save()}
 else if(a=='aload'){const f=S.favs[i];S.hf=f.fmt;S.hmin=f.min;S.hfocus=f.foc;S.hi=cp(f.items)}
-else if(a=='adel'){S.favs.splice(i,1);save()}
+else if(a=='adel'){S.del.push(S.favs[i].id);S.favs.splice(i,1);save()}
 else if(a=='astart')return openT(mkA());
 else if(a=='sync'){if(!CF())askPin();else pull(1);return}
 else if(a=='pinok'){let c={};try{c=JSON.parse(localStorage.getItem('wpc')||'{}')}catch(e){}localStorage.setItem('wpc',JSON.stringify({url:c.url||DU,pin:$('pi').value}));$('pm').className='md hide';pull(1);return}
@@ -119,32 +132,46 @@ else if(a=='link'){$('lk').value=location.href.split('#')[0]+'#cfg='+btoa(localS
 else if(a=='exp'){const u=URL.createObjectURL(new Blob([JSON.stringify(snap(),null,1)],{type:'application/json'})),el=document.createElement('a');el.href=u;el.download='workout-data.json';el.click();return}
 else if(a=='reset'){if(!S.arm){S.arm=1}else{try{localStorage.removeItem('wp1')}catch(e){}location.reload();return}}
 R()});
-document.addEventListener('change',ev=>{const c=ev.target.dataset.c;if(!c)return;if(c=='sel')S.cur[S.day+(ev.target.dataset.n>1?'2':'')][+ev.target.dataset.i]=ev.target.value;else if(c=='fsel')S.fc[S.day]=ev.target.value;R()});
+document.addEventListener('change',ev=>{const c=ev.target.dataset.c;if(!c)return;if(c=='sel')S.cur[S.day+(ev.target.dataset.n>1?'2':'')][+ev.target.dataset.i]=ev.target.value;else if(c=='fsel')S.fc[S.day]=ev.target.value;else if(c=='tm'){const v=ev.target.value,t=ev.target.dataset.t;if(t=='Tabata'){const p=v.split('/');S.tmW=+p[0];S.tmR=+p[1]}else if(t=='EMOM')S.tmE=+v;else S.rest=+v;save()}R()});
 function curName(){if(!T||T.done)return'';if(T.ready)return T.mode=='seg'?T.segs[0].l:T.st?T.st[0].l:'';if(T.mode=='seg'){const g=T.segs[T.i],x=g.w?g:T.segs.slice(T.i+1).find(y=>y.w);return x?x.l:''}return T.st?T.st[T.k].l:''}
 const FT={c:'40/20 circuit',t:'Tabata ladder',e:'EMOM',m:'Machine 30/30',l:'Pyramid'},RP={Cardio:'15 reps',Push:'12 reps',Pull:'10 reps',Core:'12 reps',Lower:'15 reps'};
 const SL={fu:['Cardio','Push','Lower','Pull','Core','Cardio'],up:['Push','Pull','Core','Push','Pull','Cardio'],lo:['Lower','Cardio','Core','Lower','Cardio','Core'],ni:['Cardio','Push','Lower','Pull','Core','Cardio']};
-function poolA(g){const nm=a=>S.lib.filter(y=>a.includes(y.g)).map(y=>y.n);let p=g=='Machine'?['Rower','Bike','Treadmill','Step machine','Elliptical']:g=='Cardio'?[...nm(['cd']),'KB swings']:g=='Push'?nm(['pu','ps']):g=='Pull'?nm(['pv','ph']):g=='Lower'?nm(['lg','hg']):nm(['co']);if(S.hfocus=='ni')p=p.filter(n=>!/jump|burpee|treadmill|thruster|double-under|high knees|skater|hop|sprawl|squat thrust|devil|man-maker|jacks/i.test(n));return[...new Set(p)]}
+function poolA(g){const nm=a=>S.lib.filter(y=>a.includes(y.g)).map(y=>y.n);let p=g=='Machine'?['Rower','Bike','Treadmill','Step machine','Elliptical']:g=='Cardio'?[...nm(['cd']),'KB swings']:g=='Push'?nm(['pu','ps']):g=='Pull'?nm(['pv','ph']):g=='Lower'?nm(['lg','hg']):nm(['co']);if(S.hfocus=='ni')p=p.filter(n=>!/jump|burpee|treadmill|thruster|double-under|high knees|skater|hop|sprawl|squat thrust|devil|man-maker|jacks/i.test(n));p=p.filter(n=>!(S.avoid||[]).includes(n));return[...new Set(p)]}
 function pickA(g,used){const o=poolA(g).filter(n=>!used.includes(n)),p=o.length?o:poolA(g);return p.length?rnd(p):'Burpees'}
 function slotsA(){const k=S.hf,M=S.hmin,b=SL[S.hfocus];if(k=='m')return['Machine','Machine','Machine','Machine'];if(k=='l')return b.slice(1,4);if(k=='t'){const nb=Math.max(1,Math.min(6,Math.round(M/4.5)));return Array.from({length:nb*4},(_,i)=>b[(Math.floor(i/4)+i%4)%6])}if(k=='e')return b.slice(0,4);return b.slice(0,6)}
 function genA(){const u=[];S.hi=slotsA().map(g=>{const n=pickA(g,u);u.push(n);return{g,n}})}
 function planA(){const k=S.hf,M=S.hmin,it=S.hi,n=it.length,segs=[],st=[];let info,det=()=>'',mode='seg';
 if(k=='c'){const r=Math.max(1,Math.round(M/n));for(let i=1;i<=r;i++)it.forEach((x,j)=>{const rr=`Round ${i}/${r} · ${j+1}/${n}`;segs.push({l:x.n,d:4e4,w:1,r:rr},{l:'Rest',d:2e4,w:0,r:rr})});info=`${r} rounds · 40s on, 20s off · ${r*n} min`;det=()=>'40s'}
-else if(k=='t'){const nb=n/4;for(let b=0;b<nb;b++){for(let i=0;i<8;i++){const rr=`Block ${b+1}/${nb} · ${i+1}/8`;segs.push({l:it[b*4+i%4].n,d:2e4,w:1,r:rr},{l:'Rest',d:1e4,w:0,r:rr})}if(b<nb-1)segs.push({l:'Block rest',d:3e4,w:0,r:`Next: block ${b+2}`})}info=`${nb} blocks · 4 moves × 2 rounds each · 20s on, 10s off · ${Math.round(nb*4+(nb-1)*.5)} min`;det=(x,i)=>`Block ${Math.floor(i/4)+1} · 2 × 20s`}
-else if(k=='e'){const r=Math.max(1,Math.round(M/n)),tot=r*n;let m=0;for(let i=0;i<r;i++)it.forEach(x=>{m++;segs.push({l:x.n,d:6e4,w:1,r:`Minute ${m}/${tot} · ${RP[x.g]}`})});info=`${r} rounds · one move per minute · ${tot} min`;det=x=>RP[x.g]}
+else if(k=='t'){const nb=n/4;for(let b=0;b<nb;b++){for(let i=0;i<8;i++){const rr=`Block ${b+1}/${nb} · ${i+1}/8`;segs.push({l:it[b*4+i%4].n,d:S.tmW*1e3,w:1,r:rr},{l:'Rest',d:S.tmR*1e3,w:0,r:rr})}if(b<nb-1)segs.push({l:'Block rest',d:3e4,w:0,r:`Next: block ${b+2}`})}info=`${nb} blocks · 4 moves × 2 rounds each · ${S.tmW}s on, ${S.tmR}s off · ${Math.round(nb*8*(S.tmW+S.tmR)/60+(nb-1)*.5)} min`;det=(x,i)=>`Block ${Math.floor(i/4)+1} · 2 × ${S.tmW}s`}
+else if(k=='e'){const r=Math.max(1,Math.round(M/n)),tot=r*n;let m=0;for(let i=0;i<r;i++)it.forEach(x=>{m++;segs.push({l:x.n,d:S.tmE*1e3,w:1,r:`Move ${m}/${tot} · ${RP[x.g]}`})});info=`${r} rounds · one move every ${S.tmE}s · ${Math.round(tot*S.tmE/60)} min`;det=x=>RP[x.g]}
 else if(k=='m'){const q=Math.max(1,Math.round(M/n));it.forEach(x=>{for(let j=1;j<=q;j++){const rr=`${x.n} · min ${j}/${q}`;segs.push({l:x.n+' — hard',d:3e4,w:1,r:rr},{l:x.n+' — easy',d:3e4,w:0,r:rr})}});info=`${n} machines · ${q} min each · 30s hard, 30s easy · ${n*q} min`;det=()=>q+' min'}
 else{mode='up';const pk={10:5,15:6,20:8,30:10}[M]||8,rg=[];for(let i=1;i<=pk;i++)rg.push(i);for(let i=pk-1;i>=1;i--)rg.push(i);rg.forEach((rp,ix)=>it.forEach(x=>st.push({l:`${rp} × ${x.n}`,r:`Rung ${ix+1}/${rg.length}`})));info=`Up to ${pk}, then back down · ${rg.length} rungs · rest 30s per rung`;det=()=>`1→${pk}→1`}
 return{title:FT[k],info,det,segs,st,mode}}
 function mkA(){const p=planA();return{mode:p.mode,title:'Adhoc HIIT · '+p.title,segs:p.segs,st:p.mode=='up'?p.st:null,meta:{kind:'Adhoc HIIT',type:p.title,rounds:0,ex:S.hi.map(x=>x.n),day:'hiit'}}}
 function viewA(){const p=planA(),pl=(a,c,ac,w)=>`<div class=pills style="flex-wrap:wrap">${a.map(([v,l])=>`<button style="min-width:${w}" class="${c==v?'on':''}" data-a=${ac} data-v=${v}>${l}</button>`).join('')}</div>`;
-return `<h3>Format</h3>${pl([['c','40/20'],['t','Tabata'],['e','EMOM'],['m','Machines'],['l','Pyramid']],S.hf,'afmt','30%')}<h3>Time</h3>${pl([[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min']],S.hmin,'atime','20%')}<h3>Focus</h3>${pl([['fu','Full body'],['up','Upper'],['lo','Lower'],['ni','No impact']],S.hfocus,'afoc','20%')}
+return `${WB}<h3>Format</h3>${pl([['c','40/20'],['t','Tabata'],['e','EMOM'],['m','Machines'],['l','Pyramid']],S.hf,'afmt','30%')}<h3>Time</h3>${pl([[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min']],S.hmin,'atime','20%')}<h3>Focus</h3>${pl([['fu','Full body'],['up','Upper'],['lo','Lower'],['ni','No impact']],S.hfocus,'afoc','20%')}
 <div class=card><b>${h(p.title)}</b><div class=m style="margin:2px 0 6px">${h(p.info)}</div>${S.hi.map((x,i)=>`<div class=ex><span class=nm>${i+1}. ${h(x.n)}<br><span class=m style="font-weight:400;font-size:.8em">${h(p.det(x,i))}</span></span><span class=tag>${x.g}</span><button data-a=aswap data-i=${i} aria-label="Swap exercise">🎲</button></div>`).join('')}</div>
 <div class=row><button class="sm grow" data-a=ashuf>🎲 Shuffle all</button><button class="sm grow" data-a=afav>★ Save session</button></div>
 <button class=go data-a=astart>▶ Start</button>
 ${S.favs.length?`<h3>Saved sessions</h3>${S.favs.map((f,i)=>`<div class=hi><div><b>${h(FT[f.fmt])}</b><span class=tag>${f.min} min</span><br><span class=m>${f.items.map(x=>h(x.n)).join(' · ')}</span></div><button class=sm data-a=aload data-i=${i}>Load</button><button class=sm data-a=adel data-i=${i}>✕</button></div>`).join('')}`:''}`}
-const VER='2026-12-21-4';
+const VER='2026-12-27-1';
 async function updApp(){try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 const NEWX={ph:'DB renegade rows|TRX Y-fly|TRX single-arm rows|Underhand inverted rows',bi:'DB reverse curls|DB concentration curls (bench)',pu:'TRX atomic push-ups|Spiderman push-ups|Incline push-ups (feet on bench)|Decline push-ups (feet on bench)|Plank to push-up|DB floor press|Push-up to DB row',ps:'DB push press|KB halo|DB Arnold press|KB bottoms-up press',dp:'Slow negative dips|Dip knee tucks',tr:'DB tate press|Tricep push-ups',lg:'KB sumo squats|KB curtsy lunges|Skater jumps|Split squat jumps|Wall sit|Lateral lunges|DB suitcase squats|TRX jump squats|Squat to calf raise',hg:'KB sumo deadlift|DB hip thrusts (bench)|KB single-leg deadlift|DB good mornings|Glute bridge march',co:'V-ups|Bicycle crunches|Flutter kicks|Plank shoulder taps|Side plank|Dead bugs|Toe touches|Hanging leg raises|TRX knee tucks|TRX body saw|L-sit hold (dip handles)|Bench sit-ups|Plank jacks',cd:'KB snatch|KB clean|KB high pull|DB snatch|DB devil press|DB man-makers|Battle rope slams|Battle rope alternating waves|Battle rope jumping jacks|Double-unders|High knees|Jumping jacks|Bench jumps|Skater hops|Squat thrusts|Sprawls|Boxer skip'};
-function migrate(){if((S.libv||0)>=2)return;for(const g in NEWX)NEWX[g].split('|').forEach(n=>{if(!S.lib.some(y=>y.n==n))S.lib.push({n,g})});S.libv=2;save()}
+function migrate(){if((S.libv||0)>=2)return;for(const g in NEWX)NEWX[g].split('|').forEach(n=>{if(!S.lib.some(y=>y.n==n))S.lib.push({n,g})});S.libv=2;S._sj=sj();save()}
+function tmSel(ty){const o=(a,c,f)=>a.map(x=>`<option value="${x}" ${x==c?'selected':''}>${f(x)}</option>`).join('');
+return ty=='Tabata'?`<select data-c=tm data-t=Tabata>${o(['20/10','30/15','40/20','45/15','30/10'],S.tmW+'/'+S.tmR,x=>x+'s')}</select>`:ty=='EMOM'?`<select data-c=tm data-t=EMOM>${o([45,60,75,90],S.tmE,x=>x+'s per move')}</select>`:`<select data-c=tm data-t=Normal>${o([0,30,45,60,90],S.rest,x=>x?'Rest '+x+'s':'No rest')}</select>`}
+function mkW(k){const L=k=='wu'?S.wu:S.cl,segs=L.map((x,i)=>({l:x,d:3e4,w:1,r:`${i+1}/${L.length}`})),t=k=='wu'?'Warm-up':'Cool-down';return{mode:'seg',title:t,segs,meta:{kind:t,nolog:1,day:S.day,ex:[],rounds:0,type:''}}}
+const WB='<div class=row><button class="sm grow" data-a=wu>🔥 Warm-up</button><button class="sm grow" data-a=cl>🧘 Cool-down</button></div>';
+function statsH(){const H=S.hist,K=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),back=i=>{const d=new Date();d.setDate(d.getDate()-i);return d},D={};
+H.forEach(x=>{const k=K(new Date(x.ts));D[k]=(D[k]||0)+x.dur/60000});
+let st=0;for(let i=D[K(back(0))]?0:1;D[K(back(i))];i++)st++;
+const arr=Array.from({length:30},(_,i)=>D[K(back(29-i))]||0),mx=Math.max(10,...arr),now=Date.now(),wk=H.filter(x=>x.ts>now-6048e5),mo=H.filter(x=>x.ts>now-2592e6),by={};
+mo.forEach(x=>{by[x.kind]=(by[x.kind]||0)+1});
+const tile=(a,b)=>`<div style="flex:1;min-width:70px;background:#1b1b1b;border-radius:12px;padding:8px;text-align:center"><div class=big style="font-size:1.4em">${a}</div><div class=m style="font-size:.75em">${b}</div></div>`;
+return `<div class=card><div class=row style="flex-wrap:nowrap;gap:6px">${tile(wk.length,'this week')}${tile(Math.round(wk.reduce((a,x)=>a+x.dur,0)/6e4),'min / week')}${tile(st,'day streak')}${tile(H.length,'total')}</div>
+<div class=m style="font-size:.8em;margin-top:6px">Minutes per day, last 30 days</div><div style="display:flex;align-items:flex-end;gap:2px;height:70px;margin-top:4px">${arr.map(v=>`<div title="${Math.round(v)} min" style="flex:1;height:${v?Math.max(4,v/mx*100):2}%;background:${v?'#ff5a1f':'#2a2a2a'};border-radius:2px"></div>`).join('')}</div>
+<div class=m style="font-size:.75em;display:flex;justify-content:space-between"><span>30 days ago</span><span>today</span></div>
+<div class=m style="font-size:.85em;margin-top:6px">Last 30 days: ${Object.keys(by).length?Object.entries(by).map(([k,v])=>v+' × '+h(k)).join(' · '):'no sessions yet'}</div></div>`}
 // ---- timers
 let T=null,iv=null,ac=null;
 function beep(f,d){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
@@ -152,7 +179,7 @@ const fmt=(ms,up)=>{let s=up?Math.floor(ms/1000):Math.ceil(ms/1000);return Strin
 function mk(k,n=''){const d=S.day;
 if(k=='m'){const ex=[...S.cur[d+n]],r=S['rounds'+n],ty=S['type'+n],meta={kind:'Main'+(n?' 2':''),type:ty,rounds:r,ex,day:d},ti=`${LB[d]} · Main ${n||1} · ${ty}`;
 if(ty=='Normal'){const st=[];for(let i=1;i<=r;i++)ex.forEach(e=>st.push({l:e,r:`Round ${i}/${r}`}));return{mode:'up',title:ti,st,meta}}
-const segs=[];for(let i=1;i<=r;i++)ex.forEach((e,j)=>{const rr=`Round ${i}/${r} · ${j+1}/${ex.length}`;if(ty=='EMOM')segs.push({l:e,d:6e4,w:1,r:rr});else{segs.push({l:e,d:2e4,w:1,r:rr});segs.push({l:'Rest',d:1e4,w:0,r:rr})}});
+const segs=[];for(let i=1;i<=r;i++)ex.forEach((e,j)=>{const rr=`Round ${i}/${r} · ${j+1}/${ex.length}`;if(ty=='EMOM')segs.push({l:e,d:S.tmE*1e3,w:1,r:rr});else{segs.push({l:e,d:S.tmW*1e3,w:1,r:rr});segs.push({l:'Rest',d:S.tmR*1e3,w:0,r:rr})}});
 return{mode:'seg',title:ti,segs,meta}}
 const w=S.wods.find(x=>x.n==S.fc[d])||S.wods[0],meta={kind:'Finisher',type:WT[w.t],ex:[w.n],day:d,rounds:0};
 if(w.t=='amrap')return{mode:'cap',cap:w.m*6e4,items:w.i,title:w.n+' · AMRAP',meta};
@@ -169,20 +196,22 @@ function draw(){if(!T||T.done)return;const n=now();let big,lab,sub='',pct=0,cls=
 if(T.ready){const rem=Math.max(0,1e4-(n-T.rs)),f=curName();$('tm').className='tm r';$('tt').textContent=T.title;$('tl').textContent='Get ready';$('tb').textContent=fmt(rem);$('ts').innerHTML='<div class=nx>First: <b>'+h(f||'Go!')+'</b></div>'+(f?'':(T.items||[]).map(h).join('<br>'));$('tp').style.width=(100-rem/100)+'%';return}
 if(T.mode=='seg'){const g=T.segs[T.i],rem=Math.max(0,g.d-(n-T.s0));big=fmt(rem);lab=g.l;const nx=T.segs.slice(T.i+1).find(x=>x.w);sub=h(g.r)+(nx?'<div class=nx>Next: <b>'+h(nx.l)+'</b></div>':'');pct=1-rem/g.d;cls+=g.w?' w':' r'}
 else if(T.mode=='cap'){const rem=Math.max(0,T.cap-(n-T.t0));big=fmt(rem);lab='Rounds: '+T.rc;sub=T.items.map(h).join('<br>');pct=1-rem/T.cap}
+else if(T.st&&T.restUntil>n){const s=T.st[T.k],rem=T.restUntil-n;big=fmt(rem);lab='Rest';sub=h(s.r)+'<div class=nx>Next: <b>'+h(s.l)+'</b></div>';pct=1-rem/(S.rest*1e3);cls+=' r'}
 else{big=fmt(n-T.t0,1);if(T.st){const s=T.st[T.k];lab=s.l;sub=h(s.r)+(T.st[T.k+1]?'<div class=nx>Next: <b>'+h(T.st[T.k+1].l)+'</b></div>':'');pct=T.k/T.st.length}else{lab='For time';sub=T.items.map(h).join('<br>')}}
 $('tm').className=cls;$('tt').textContent=T.title;$('tl').textContent=lab;$('tb').textContent=big;$('ts').innerHTML=sub;$('tp').style.width=Math.min(100,pct*100)+'%'}
 function tick(){if(!T||T.paused||T.done)return;const n=Date.now();
 if(T.ready){const rem=1e4-(n-T.rs),c=Math.ceil(rem/1000);if(rem<=0){T.ready=0;T.t0=n;T.s0=n;T.lb=0;beep(1000,.4)}else if(c<=3&&c!=T.lb){T.lb=c;beep(700,.1)}draw();return}
+if(T.restUntil){const rem=T.restUntil-n,c=Math.ceil(rem/1000);if(rem<=0){T.restUntil=0;beep(1000,.4)}else if(c<=3&&c!=T.lb){T.lb=c;beep(700,.1)}}
 if(T.mode=='seg'){const g=T.segs[T.i],rem=g.d-(n-T.s0);if(rem<=0){if(T.i>=T.segs.length-1)return finish();T.s0+=g.d;T.i++;T.lb=0;beep(T.segs[T.i].w?1000:600,.35)}else{const c=Math.ceil(rem/1000);if(c<=3&&c!=T.lb){T.lb=c;beep(700,.1)}}}
 else if(T.mode=='cap'&&n-T.t0>=T.cap)return finish();draw()}
-function pause(){if(T.paused){const d=Date.now()-T.pa;T.s0+=d;T.t0+=d;T.rs+=d;T.paused=0;$('tpb').textContent='⏸ Pause'}else{T.paused=1;T.pa=Date.now();$('tpb').textContent='▶ Resume'}}
+function pause(){if(T.paused){const d=Date.now()-T.pa;T.s0+=d;T.t0+=d;T.rs+=d;if(T.restUntil)T.restUntil+=d;T.paused=0;$('tpb').textContent='⏸ Pause'}else{T.paused=1;T.pa=Date.now();$('tpb').textContent='▶ Resume'}}
 function next(){if(T.ready){T.rs=Date.now()-1e4;tick();return}if(T.mode=='seg'){const g=T.segs[T.i];if(T.i>=T.segs.length-1)return finish();T.i++;T.s0=Date.now();beep(900,.2)}
-else if(T.mode=='cap')T.rc++;else if(T.st){T.k++;if(T.k>=T.st.length)return finish()}else return finish();draw()}
+else if(T.mode=='cap')T.rc++;else if(T.st){if(T.restUntil)T.restUntil=0;else{T.k++;if(T.k>=T.st.length)return finish();if(S.rest>0)T.restUntil=Date.now()+S.rest*1e3}}else return finish();draw()}
 function finish(){if(T.done)return;if(T.ready){clearInterval(iv);T=null;$('tm').className='tm hide';$('tm').innerHTML='';return}T.done=1;T.dur=now()-T.t0;clearInterval(iv);try{T.wl&&T.wl.release()}catch(e){}beep(1200,.6);
 const B=(v,t,p)=>`<button data-a=tsave data-v=${v}${p?' class=pr':''}>${t}</button>`;const m=T.meta,ex=T.mode=='cap'?`<div class=big>${T.rc} rounds</div>`:'';
-$('tm').className='tm';$('tm').innerHTML=`<div class=m>${h(T.title)}</div><div id=tl>Done 💪</div><div id=tb style="font-size:clamp(50px,14vw,150px)">${fmt(T.dur,1)}</div>${ex}<div class=tbtn style="margin-top:20px">${m.kind=='Main'?B('m2','Save → Main 2',1):''}${m.kind.startsWith('Main')?B('f','Save → Finisher',m.kind!='Main'):''}${B('x','Save &amp; stop',!m.kind.startsWith('Main'))}<button data-a=tdisc data-v=0>Discard</button></div>`}
+$('tm').className='tm';$('tm').innerHTML=`<div class=m>${h(T.title)}</div><div id=tl>Done 💪</div><div id=tb style="font-size:clamp(50px,14vw,150px)">${fmt(T.dur,1)}</div>${ex}<div class=tbtn style="margin-top:20px">${m.nolog?'<button data-a=tdisc data-v=0 class=pr>Done</button>':`${m.kind=='Main'?B('m2','Save → Main 2',1):''}${m.kind.startsWith('Main')?B('f','Save → Finisher',m.kind!='Main'):''}${B('x','Save &amp; stop',!m.kind.startsWith('Main'))}<button data-a=tdisc data-v=0>Discard</button>`}</div>`}
 function closeT(save_,v){if(save_){const m=T.meta;S.hist.unshift({id:Date.now(),ts:Date.now(),day:m.day,kind:m.kind,type:m.type,rounds:T.mode=='cap'?T.rc:m.rounds,ex:m.ex,dur:T.dur});save()}
 const nx=save_?v:'',tb=T.meta.day=='hiit'?'a':'t';T=null;$('tm').className='tm hide';$('tm').innerHTML='';S.tab=tb;R();if(nx=='f')openT(mk('f'));else if(nx=='m2')openT(mk('m','2'))}
 if(location.hash.startsWith('#cfg=')){try{localStorage.setItem('wpc',atob(location.hash.slice(5)));history.replaceState(null,'',location.pathname)}catch(e){}}
-migrate();genA();R();pull();if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!T)location.reload()})}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!T)pull()});
+migrate();S._sj=sj();genA();R();pull();if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!T)location.reload()})}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!T)pull()});
 </script></body></html>
